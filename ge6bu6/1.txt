@@ -4,28 +4,10 @@
   "warningText": "资源来自网络-免费",
   "sites": [
     {
-      "key": "央视频",
-      "name": "央视频.py",
-      "type": 3,
-      "api": "https://gh-proxy.org/https://github.com/ge6bu6/1/blob/main/py/央视频.py"
-    },
-    {
       "key": "独播库",
       "name": "独播库.py",
       "type": 3,
       "api": "https://gh-proxy.org/https://github.com/ge6bu6/1/blob/main/py/独播库.py"
-    },
-    {
-      "key": "全剧得",
-      "name": "全剧得.py",
-      "type": 3,
-      "api": "https://gh-proxy.org/https://github.com/ge6bu6/1/blob/main/py/全剧得.py"
-    },
-    {
-      "key": "影探聚合",
-      "name": "影探聚合.py",
-      "type": 3,
-      "api": "https://gh-proxy.org/https://github.com/ge6bu6/1/blob/main/py/影探聚合.py"
     },
     {
       "key": "采集合集",
@@ -448,46 +430,16 @@
       "api": "https://gh-proxy.org/https://github.com/ge6bu6/1/blob/main/py/91吃瓜喽(瑟+瓜).py"
     },
     {
-      "key": "91porn",
-      "name": "91porn.py｜🔞",
-      "type": 3,
-      "api": "https://gh-proxy.org/https://github.com/ge6bu6/1/blob/main/py/91porn.py"
-    },
-    {
-      "key": "91porn_1",
-      "name": "91porn_1.py｜🔞",
-      "type": 3,
-      "api": "https://gh-proxy.org/https://github.com/ge6bu6/1/blob/main/py/91porn_1.py"
-    },
-    {
       "key": "91Porn蝌蚪窝",
       "name": "91Porn蝌蚪窝.py｜🔞",
       "type": 3,
       "api": "https://gh-proxy.org/https://github.com/ge6bu6/1/blob/main/py/91Porn蝌蚪窝.py"
     },
     {
-      "key": "91热爆",
-      "name": "91热爆.py｜🔞",
-      "type": 3,
-      "api": "https://gh-proxy.org/https://github.com/ge6bu6/1/blob/main/py/91热爆.py"
-    },
-    {
-      "key": "91porna",
-      "name": "91porna.py｜🔞",
-      "type": 3,
-      "api": "https://gh-proxy.org/https://github.com/ge6bu6/1/blob/main/py/91porna.py"
-    },
-    {
       "key": "每日大赛",
       "name": "每日大赛.py｜🔞",
       "type": 3,
       "api": "https://gh-proxy.org/https://github.com/ge6bu6/1/blob/main/py/每日大赛.py"
-    },
-    {
-      "key": "每日大乱斗",
-      "name": "每日大乱斗.py｜🔞",
-      "type": 3,
-      "api": "https://gh-proxy.org/https://github.com/ge6bu6/1/blob/main/py/每日大乱斗.py"
     },
     {
       "key": "91成人短剧_1",
@@ -502,12 +454,6 @@
       "api": "https://gh-proxy.org/https://github.com/ge6bu6/1/blob/main/py/91出品短剧.py"
     },
     {
-      "key": "51短剧",
-      "name": "51短剧.py｜🔞",
-      "type": 3,
-      "api": "https://gh-proxy.org/https://github.com/ge6bu6/1/blob/main/py/51短剧.py"
-    },
-    {
       "key": "57短剧",
       "name": "57短剧.py｜🔞",
       "type": 3,
@@ -518,24 +464,6 @@
       "name": "hghub.py｜🔞",
       "type": 3,
       "api": "https://gh-proxy.org/https://github.com/ge6bu6/1/blob/main/py/hghub.py"
-    },
-    {
-      "key": "橙果",
-      "name": "橙果.py｜🔞",
-      "type": 3,
-      "api": "https://gh-proxy.org/https://github.com/ge6bu6/1/blob/main/py/橙果.py"
-    },
-    {
-      "key": "橙果短剧",
-      "name": "橙果短剧.py｜🔞",
-      "type": 3,
-      "api": "https://gh-proxy.org/https://github.com/ge6bu6/1/blob/main/py/橙果短剧.py"
-    },
-    {
-      "key": "橙果短剧_2",
-      "name": "橙果短剧_2.py｜🔞",
-      "type": 3,
-      "api": "https://gh-proxy.org/https://github.com/ge6bu6/1/blob/main/py/橙果短剧_2.py"
     },
     {
       "key": "黄果漫剧",
@@ -568,40 +496,10 @@
       "api": "https://gh-proxy.org/https://github.com/ge6bu6/1/blob/main/py/绿果鉴_瑟瑟.py"
     },
     {
-      "key": "绿果鉴_瑟瑟_v2",
-      "name": "绿果鉴_瑟瑟_v2.py｜🔞",
-      "type": 3,
-      "api": "https://gh-proxy.org/https://github.com/ge6bu6/1/blob/main/py/绿果鉴_瑟瑟_v2.py"
-    },
-    {
-      "key": "聚果鉴",
-      "name": "聚果鉴.py｜🔞",
-      "type": 3,
-      "api": "https://gh-proxy.org/https://github.com/ge6bu6/1/blob/main/py/聚果鉴.py"
-    },
-    {
-      "key": "2048成人短剧",
-      "name": "2048成人短剧.py｜🔞",
-      "type": 3,
-      "api": "https://gh-proxy.org/https://github.com/ge6bu6/1/blob/main/py/2048成人短剧.py"
-    },
-    {
       "key": "禁果短剧",
       "name": "禁果短剧.py｜🔞",
       "type": 3,
       "api": "https://gh-proxy.org/https://github.com/ge6bu6/1/blob/main/py/禁果短剧.py"
-    },
-    {
-      "key": "PTT短剧",
-      "name": "PTT短剧.py｜🔞",
-      "type": 3,
-      "api": "https://gh-proxy.org/https://github.com/ge6bu6/1/blob/main/py/PTT短剧.py"
-    },
-    {
-      "key": "夜社短剧",
-      "name": "夜社短剧.py｜🔞",
-      "type": 3,
-      "api": "https://gh-proxy.org/https://github.com/ge6bu6/1/blob/main/py/夜社短剧.py"
     },
     {
       "key": "ASMR听书",
