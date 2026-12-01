@@ -1,0 +1,13 @@
+[
+  {
+    "name": "测试组",
+    "list": [
+      {
+        "name": "测试下载",
+        "url": "https://mpimg.cn/down.php/5163056ea492aa4245ac26f7b0e1d310",
+        "icon": "https://mpimg.cn/view.php/b1f2e8f59149aaf1c26d388e3ff6ac27.png",
+        "verb": "test"
+      }
+    ]
+  }
+]

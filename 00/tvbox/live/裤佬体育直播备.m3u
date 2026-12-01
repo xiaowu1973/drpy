@@ -1,0 +1,33 @@
+#EXTM3U
+#EXTINF:-1 tvg-name="👖裤佬体育直播[备]",👖裤佬体育直播[备]
+#EXTM3U
+# 大米直播 - 实时全线路源
+# 北京时间: 2026/12/1 16:47:54
+# 当前直播场次: 8 场
+
+#EXTINF:-1 tvg-logo="https://jsnz.pages.dev/f/5ab7e916.gif" group-title="✈️ TG频道@stymei",☁️官网地址jsnzkpg.com
+https://tymov2.a.kwimgs.com/upic/2026/08/15/09/BMjAyNjA4MTUwOTE2MzRfNDI0MDI5NTBfMjA1NjA5Mjg4OTg3XzFfMw==_b_B664d90218f70be73e07dd3cf02d473f1.mp4
+#EXTINF:-1 tvg-logo="https://jsnz.pages.dev/f/5ab7e916.gif" group-title="澳女篮" tvg-name="[16:00] 吉朗毒液女篮 VS 汤斯维尔火力女篮 (高清K)",[16:00] 吉朗毒液女篮 VS 汤斯维尔火力女篮 (高清K)
+https://hello.ooo0ooo.top/live/3925796.m3u8
+#EXTINF:-1 tvg-logo="https://jsnz.pages.dev/f/5ab7e916.gif" group-title="澳女篮" tvg-name="[16:00] 吉朗毒液女篮 VS 汤斯维尔火力女篮 (高清B)",[16:00] 吉朗毒液女篮 VS 汤斯维尔火力女篮 (高清B)
+https://pul-tenm.gkykp.com/live/sd-2-3925796.m3u8?txSecret=4930c67ecbb17e224531a87b10347702&txTime=6B0FDAC8
+#EXTINF:-1 tvg-logo="https://jsnz.pages.dev/f/5ab7e916.gif" group-title="韩国篮球发展联盟" tvg-name="[15:00] 昌原LG猎隼二队 VS 骑士二队 (高清K)",[15:00] 昌原LG猎隼二队 VS 骑士二队 (高清K)
+https://hello.ooo0ooo.top/live/3962328.m3u8
+#EXTINF:-1 tvg-logo="https://jsnz.pages.dev/f/5ab7e916.gif" group-title="孟加拉杯" tvg-name="[16:30] 巴斯顺达拉国王 VS 阿安姆巴格 (高清K)",[16:30] 巴斯顺达拉国王 VS 阿安姆巴格 (高清K)
+https://hello.ooo0ooo.top/live/4651494.m3u8
+#EXTINF:-1 tvg-logo="https://jsnz.pages.dev/f/5ab7e916.gif" group-title="孟加拉杯" tvg-name="[16:30] PWD体育 VS 达卡流浪者 (高清K)",[16:30] PWD体育 VS 达卡流浪者 (高清K)
+https://hello.ooo0ooo.top/live/4651495.m3u8
+#EXTINF:-1 tvg-logo="https://jsnz.pages.dev/f/5ab7e916.gif" group-title="孟加拉杯" tvg-name="[16:30] PWD体育 VS 达卡流浪者 (高清B)",[16:30] PWD体育 VS 达卡流浪者 (高清B)
+https://pul-tenm.gkykp.com/live/sd-1-4651495.m3u8?txSecret=9e0c63b7cbea37db588f4b010f5e5607&txTime=6B0FDAC8
+#EXTINF:-1 tvg-logo="https://jsnz.pages.dev/f/5ab7e916.gif" group-title="孟加拉杯" tvg-name="[16:30] 孟加拉国警察 VS 穆罕默德SC (高清K)",[16:30] 孟加拉国警察 VS 穆罕默德SC (高清K)
+https://hello.ooo0ooo.top/live/4651496.m3u8
+#EXTINF:-1 tvg-logo="https://jsnz.pages.dev/f/5ab7e916.gif" group-title="孟加拉杯" tvg-name="[16:30] 孟加拉国警察 VS 穆罕默德SC (高清B)",[16:30] 孟加拉国警察 VS 穆罕默德SC (高清B)
+https://pul-tenm.gkykp.com/live/sd-1-4651496.m3u8?txSecret=bf0afa4f1813dfeb87f2cadc3140ff1f&txTime=6B0FDAC8
+#EXTINF:-1 tvg-logo="https://jsnz.pages.dev/f/5ab7e916.gif" group-title="印班超" tvg-name="[16:05] 帕里克玛 VS 科达古 (高清K)",[16:05] 帕里克玛 VS 科达古 (高清K)
+https://hello.ooo0ooo.top/live/4672830.m3u8
+#EXTINF:-1 tvg-logo="https://jsnz.pages.dev/f/5ab7e916.gif" group-title="越南甲" tvg-name="[16:30] 顺化 VS PVF人民公安 (高清K)",[16:30] 顺化 VS PVF人民公安 (高清K)
+https://hello.ooo0ooo.top/live/4639898.m3u8
+#EXTINF:-1 tvg-logo="https://jsnz.pages.dev/f/5ab7e916.gif" group-title="越南甲" tvg-name="[16:30] 隆安 VS 林同 (高清K)",[16:30] 隆安 VS 林同 (高清K)
+https://hello.ooo0ooo.top/live/4639899.m3u8
+#EXTINF:-1 tvg-logo="https://jsnz.pages.dev/f/5ab7e916.gif" group-title="越南甲" tvg-name="[16:30] 隆安 VS 林同 (高清B)",[16:30] 隆安 VS 林同 (高清B)
+https://pul-tenm.gkykp.com/live/sd-1-4639899.m3u8?txSecret=68e5b9bb74c99fdd2da720d8906ce656&txTime=6B0FDAC8
