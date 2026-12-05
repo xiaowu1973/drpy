@@ -40,6 +40,7 @@ jobs:
           declare -A repos=( 
             [NewTVBox]="https://github.com/FourDSpace/NewTVBox.git"
             [天神IY]="https://github.com/woshishiq1/tvbox.git"
+            [cluntop]="https://github.com/cluntop/tvbox.git"
             [ge6bu6]="https://github.com/ge6bu6/1.git"
             [tvbox-merged]="https://github.com/longge83/tvbox-merged.git" 
             [dr]="https://github.com/jak0099/dr.git" 
@@ -97,7 +98,7 @@ jobs:
  
       - name: Fix timestamps（安全版） 
         run: | 
-          dirs="NewTVBox 天神IY ge6bu6 tvbox-merged dr jiemi tvbox 00 tvbox-api-backup jaychou123 wzxxcz Tomorrow aa999ok sky4726 ediart lemonguo121 leexuben yjl zheng1976 cpu_iy cpu_iy2 reF1nd bd catvod jaychouqq  loleis Ye-11X115490 ycc1195835265 zhangfdzr 666tv tenrecha" 
+          dirs="NewTVBox 天神IY cluntop ge6bu6 tvbox-merged dr jiemi tvbox 00 tvbox-api-backup jaychou123 wzxxcz Tomorrow aa999ok sky4726 ediart lemonguo121 leexuben yjl zheng1976 cpu_iy cpu_iy2 reF1nd bd catvod jaychouqq  loleis Ye-11X115490 ycc1195835265 zhangfdzr 666tv tenrecha" 
  
           for d in $dirs; do 
             [ -d "$d" ] || continue 
