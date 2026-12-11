@@ -427,16 +427,15 @@
             "type": 3,
             "ext": {
                 "site": [
-                    "https://www.whhyn.com",
                     "https://www.zxfmj.com"
                 ]
             }
         },
         {
-            "key": "荐片123",
+            "key": "荐片P2P",
             "name": "🥇荐片影视",
             "type": 3,
-            "api": "./js/荐片.js"
+            "api": "./py/荐片P2P.py"
         },
         {
             "key": "移动",
@@ -446,19 +445,6 @@
             "searchable": 1,
             "quickSearch": 1,
             "timeout": 60
-        },
-        {
-            "key": "咕噜画",
-            "name": "🌾咕噜影视",
-            "type": 3,
-            "changeable": 0,
-            "api": "./js/Appfox.min.js",
-            "ext": {
-                "host": "http://www.yingsw.top",
-                "timeout": 8,
-                "key": "guluyinghua_123",
-                "sign": "679543610991810f19698c187e5e106e"
-            }
         },
         {
             "key": "New6v",
