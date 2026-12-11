@@ -1,6 +1,6 @@
 # coding=utf-8
 """
-兄弟影视 siac-edc.com | TVBox Python 爬虫 
+兄弟影视 siac-edc.com | TVBox Python 爬虫
 关键:
   - MacCMS V10 自定义路由 xd (xdtype/xdshow/xddetail/xdplay/xdsearch)
   - Cloudflare 盾: 必须用简单 UA (curl/8.0)，完整 Chrome UA 会 403
@@ -8,8 +8,16 @@
   - 12段筛选路由: /xdshow/{tid}-{地区}-{排序}-{分类}-{语言}-{字母}-{}-{}-{页码}-{}-{}-{年份}.html
   - 线路名按 tab DOM 顺序，末尾数字对应 vlink_N
   - player_aaaa encrypt=0 明文 m3u8; master 选 BANDWIDTH 最大子清单
-  - 伦理片剔除 (ID 黑名单 + 成人关键词双保险)
+  - 伦理片剔除 (ID 黑名单为主 + 成人关键词仅绝对词兜底，宁可漏不可错杀)
+  - 关键词已去除"小姐/诱惑/情侣/写真/春光/出轨"等高误杀词
+    (曾误杀《小姐不熙娣》《陆小姐高调离职》《女友的妹妹～充满诱惑…》等正常片)
+  - 详情页副标题 = 类型/地区/年份/语言 + 状态，vod_sub 与 vod_remarks 双写兼容壳子
   - 简介添加指定前缀 INTRO_PREFIX
+  - 筛选面板每个维度行首为"全部"(v="")：分类/地区/语言/年代/字母，排序行按网站为 时间/人气/评分
+  - 列表卡片副标题：从 <i> 状态位提取(已完结/更新至第X集/日期)，vod_remarks 与 vod_sub 双写
+  - 播放列表剔除"HD中字"等非正片占位项(网站塞在首位、指向旧片)；过滤后为空则保留防误伤
+  - 线路名/顺序/集数严格按详情页 tab DOM + vlink DOM，实测13部与网站逐项一致
+  - 网站能播=我们能播：player_aaaa 明文 url + master m3u8 选最高带宽子清单，返回真实直链给壳子
 """
 import re
 import sys
@@ -109,15 +117,20 @@ _YEARS = [str(y) for y in range(2026, 2009, -1)]
 _LETTERS = [chr(c) for c in range(ord('A'), ord('Z') + 1)] + ["0-9"]
 _SORTS = [{"n": "按时间", "v": "time"}, {"n": "按人气", "v": "hits"}, {"n": "按评分", "v": "score"}]
 
+# 筛选面板每行第一项均为"全部"(v="" 表示不筛选)；排序行按网站为 时间/人气/评分，不加"全部"
+_ALL = {"n": "全部", "v": ""}
+def _with_all(items):
+    return [_ALL] + [{"n": x, "v": x} for x in items]
+
 FILTERS = {}
 for _c in CLASSES:
     _tid = _c["type_id"]
     FILTERS[_tid] = [
-        {"key": "class", "name": "分类", "value": [{"n": x, "v": x} for x in _CLASS_MAP.get(_tid, [])]},
-        {"key": "area", "name": "地区", "value": [{"n": x, "v": x} for x in _AREA_MAP.get(_tid, [])]},
-        {"key": "lang", "name": "语言", "value": [{"n": x, "v": x} for x in _LANG_MAP.get(_tid, [])]},
-        {"key": "year", "name": "年代", "value": [{"n": x, "v": x} for x in _YEARS]},
-        {"key": "letter", "name": "字母", "value": [{"n": x, "v": x} for x in _LETTERS]},
+        {"key": "class", "name": "分类", "value": _with_all(_CLASS_MAP.get(_tid, []))},
+        {"key": "area", "name": "地区", "value": _with_all(_AREA_MAP.get(_tid, []))},
+        {"key": "lang", "name": "语言", "value": _with_all(_LANG_MAP.get(_tid, []))},
+        {"key": "year", "name": "年代", "value": _with_all(_YEARS)},
+        {"key": "letter", "name": "字母", "value": _with_all(_LETTERS)},
         {"key": "by", "name": "排序", "value": _SORTS},
     ]
 
@@ -126,9 +139,15 @@ _RE_CARD = re.compile(
     r'href="(/xddetail/\d+\.html)"[^>]*title="([^"]*)"[^>]*>'
     r'[\s\S]{0,500}?<img[^>]*?(?:src|data-original)="([^"]*)"',
     re.S | re.I)
+# 整块卡片：一次抓 href/title/内部HTML，内部再提图片与副标题(<i>状态文字)
+_RE_CARD_BLOCK = re.compile(
+    r'<a[^>]*href="(/xddetail/\d+\.html)"[^>]*title="([^"]*)"[^>]*>'
+    r'([\s\S]{0,2000}?)</a>', re.S | re.I)
 _RE_CARD_SIMPLE = re.compile(
     r'href="(/xddetail/\d+\.html)"[^>]*title="([^"]*)"', re.I)
 _RE_IMG_IN = re.compile(r'<img[^>]*?(?:src|data-original)="([^"]*)"', re.S | re.I)
+# 副标题：卡片状态位 <i>已完结</i> / <i>更新至第07集</i> / <i>2026-11-29</i>
+_RE_REMARK = re.compile(r'<i>([^<]+)</i>', re.I)
 _RE_TOTAL = re.compile(r'共(\d+)条数据,?当前(\d+)/(\d+)页')
 _RE_TOTAL2 = re.compile(r'共(\d+)个数据')
 _RE_H1 = re.compile(r'<dt class="[^"]*name">([^<]+)</dt>', re.I)
@@ -140,12 +159,23 @@ _RE_PLAYER_AA = re.compile(r'var player_aaaa\s*=\s*(\{.*?\})\s*</script>', re.S)
 _RE_TAB = re.compile(r'id="tab(\d+)"[^>]*setTab\([^)]*\)[^>]*>(?:<i[^>]*></i>)?\s*([^<]+)', re.I)
 _RE_VLINK = re.compile(r'id="vlink_(\d+)"[^>]*>([\s\S]*?)</div>', re.I)
 _RE_XDPLAY = re.compile(r'href="(/xdplay/[^"]+\.html)"[^>]*title="([^"]*)"', re.I)
+# 播放列表里的非正片占位项(预告/旧版入口)，如"HD中字"——网站塞在首位但并非正片，按用户要求剔除。
+# 保守：仅精确匹配整名；若某线路过滤后为空则保留原项，避免误伤"仅一个HD中字项"的电影正片。
+_FAKE_EP_NAMES = ("hd中字", "hd国语", "中字", "国语版", "预告片", "预告", "花絮", "幕后花絮")
+def _is_fake_ep(name):
+    n = (name or "").strip().lower().replace(" ", "")
+    for x in _FAKE_EP_NAMES:
+        if n == x:
+            return True
+    return False
 
-# 成人关键词（双保险，短词避免误杀正常片名）
-_ADULT_WORDS = ["伦理片", "成人", "三级", "情色", "色情", "成人片", "AV", "无码", "有码", "偷拍", "自拍",
-                "艳照", "性爱", "做爱", "艳妇", "熟女", "少妇", "巨乳", "美腿", "内衣", "强奸", "轮奸",
-                "乱伦", "继母", "人妻", "妓", "小姐", "东莞", "按摩", "一夜情", "成人小说", "限制级",
-                "18禁", "R18", "成人漫画", "情侣", "快感", "高潮", "春光", "写真", "诱惑", "出轨"]
+# 成人关键词（仅保留绝对明确的成人标识词，避免误杀正常片名）
+# 说明：成人片主过滤靠 ID 黑名单(3223)；关键词仅作双保险，必须"宁可漏、不可错杀"。
+# 已从旧表移除的高误杀词：小姐(误杀《小姐不熙娣》等)、诱惑、情侣、写真、春光、出轨、
+#   高潮、快感、内衣、按摩、一夜情、自拍、美腿、东莞、妓、少妇 —— 这些在正常剧名/综艺里常见。
+_ADULT_WORDS = ["伦理片", "成人片", "成人小说", "成人漫画", "色情", "情色", "三级片",
+                "无码", "有码", "艳照", "性爱", "做爱", "艳妇", "熟女", "巨乳",
+                "强奸", "轮奸", "乱伦", "人妻", "限制级", "18禁", "R18"]
 
 # 伦理片 ID 黑名单（从官网 tid=20 全部 108 页采集，3223 部）
 _ADULT_IDS_RAW = (
@@ -447,6 +477,34 @@ class Spider(Spider):
         seen = set()
         if not html:
             return videos
+        # 整块解析：href/title/内部HTML -> 图片 + 副标题(<i>状态文字>)
+        for m in _RE_CARD_BLOCK.finditer(html):
+            href, title, inner = m.group(1), m.group(2), m.group(3)
+            vid = href.split("/")[-1].replace(".html", "")
+            if vid in seen:
+                continue
+            seen.add(vid)
+            if filter_adult and self._is_adult(vid, title):
+                continue
+            pic = ""
+            mp = _RE_IMG_IN.search(inner)
+            if mp:
+                pic = self._fix_url(mp.group(1))
+            # 副标题：状态位 <i>，如 已完结 / 更新至第07集 / 2026-11-29
+            remark = ""
+            mr = _RE_REMARK.search(inner)
+            if mr:
+                remark = self._clean(mr.group(1))
+            videos.append({
+                "vod_id": href,
+                "vod_name": self._clean(title)[:100],
+                "vod_pic": pic or self.default_pic,
+                "vod_remarks": remark,
+                "vod_sub": remark,
+            })
+        if videos:
+            return videos
+        # 兜底1：原切片正则(href/title/img)
         for m in _RE_CARD.finditer(html):
             href, title, pic = m.group(1), m.group(2), m.group(3)
             vid = href.split("/")[-1].replace(".html", "")
@@ -463,7 +521,7 @@ class Spider(Spider):
             })
         if videos:
             return videos
-        # 兜底：只取 href+title
+        # 兜底2：只取 href+title
         for m in _RE_CARD_SIMPLE.finditer(html):
             href, title = m.group(1), m.group(2)
             vid = href.split("/")[-1].replace(".html", "")
@@ -605,14 +663,20 @@ class Spider(Spider):
         content = re.sub(r">{2,}更多关于[\s\S]*?$", "", content).strip()
         content = INTRO_PREFIX + ("\n" + content if content else "")
 
-        # 副标题：优先"又名/别名"，否则用 类型+地区+年份 拼（与网站元信息一致）
+        # 副标题：与网站详情页元信息一致（类型/地区/年份/语言）
+        # 注意：多数 TVBox 壳详情页副标题读 vod_remarks，少数读 vod_sub，故双写兼容。
+        # 不再用"备注：完结"当副标题——那是状态，不是副标题。
         sub = meta.get("又名") or meta.get("别名") or ""
         if not sub:
             parts = []
-            for k in ("类型", "地区", "年份"):
+            for k in ("类型", "地区", "年份", "语言"):
                 if meta.get(k):
                     parts.append(meta[k])
             sub = " / ".join(parts)
+        # 状态备注（完结/更新至X集）并入副标题尾部，保证信息不丢
+        status = meta.get("备注") or meta.get("更新") or ""
+        if status:
+            sub = (sub + " " + status) if sub else status
 
         # 线路：tab DOM 顺序，末尾数字对应 vlink_N
         vlinks = {}
@@ -630,8 +694,13 @@ class Spider(Spider):
         play_from = []
         play_url = []
         used = set()
+        def _clean_eps(items):
+            """剔除 HD中字 等非正片占位项；过滤后为空则保留原项(防误伤电影正片)。"""
+            kept = [(n, h) for n, h in items if not _is_fake_ep(n)]
+            return kept if kept else items
+
         for num, name in tab_order:
-            eps = vlinks.get(num, [])
+            eps = _clean_eps(vlinks.get(num, []))
             if not eps:
                 continue
             used.add(num)
@@ -641,7 +710,7 @@ class Spider(Spider):
         for num in sorted(vlinks.keys()):
             if num in used:
                 continue
-            eps = vlinks[num]
+            eps = _clean_eps(vlinks[num])
             play_from.append("线路" + num)
             play_url.append("#".join("%s$%s" % (n, h) for n, h in eps))
 
@@ -658,7 +727,8 @@ class Spider(Spider):
             "vod_director": meta.get("导演", ""),
             "vod_area": meta.get("地区", ""),
             "vod_year": meta.get("年份", ""),
-            "vod_remarks": meta.get("备注") or meta.get("更新") or ("%d条线路" % len(play_from)),
+            # 该壳详情页副标题位读 vod_remarks，故与 vod_sub 同值；不再只显示"完结"
+            "vod_remarks": sub or ("%d条线路" % len(play_from)),
             "vod_play_from": "$$$".join(play_from),
             "vod_play_url": "$$$".join(play_url),
         }]}
