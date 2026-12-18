@@ -99,6 +99,12 @@ var index_config_default = {
   gyweb: {
     urls: ["https://gyweb.duckdns.org"]
   },
+  huajuan: {
+    urls: ["https://www.hjzhencai.top", "https://www.huanjuanwp.shop"]
+  },
+  dongpian: {
+    urls: ["https://dongpian10.com", "https://dongpiandi.ai"]
+  },
   tgsou: {
     tgPic: true,
     count: 0,
