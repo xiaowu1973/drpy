@@ -37,6 +37,41 @@ class Spider(BaseSpider):
         "from": "蓝光4k,蓝光"
     }
 
+    # 每页条数（与接口 pagesize 保持一致）
+    PAGE_SIZE = 21
+
+    # 分类接口 converUrl 里的字段 -> (筛选键, 筛选标题)
+    # 键名用中文，同时 categoryContent 兼容英文别名
+    FILTER_FIELDS = (
+        ("class", "剧情", "剧情"),
+        ("area", "地区", "地区"),
+        ("year", "年代", "年代"),
+        ("lang", "语言", "语言"),
+        ("star", "演员", "演员"),
+        ("director", "导演", "导演"),
+        ("extend_sort", "排序", "排序"),
+    )
+
+    # 源站这几个分类的 converUrl 只是占位数据，按对应条件筛会返回 0 条，
+    # 所以整组不展示，避免点了出现空白页
+    FILTER_SKIP = {
+        "直播": ("剧情", "地区", "年代", "语言", "演员", "导演"),
+        "漫剧": ("年代",),
+    }
+
+    # converUrl 是各分类共用的一套模板，个别取值实测没有内容（2026-11-19 全量抽查 442 项，空 26 项），
+    # 这里隐藏掉；源站补片后想放出来，删掉对应项即可
+    FILTER_HIDE = {
+        "电影": {"剧情": ("经典", "微电影")},
+        "剧集": {"剧情": ("乡村", "情景")},
+        "动漫": {"地区": ("其他",)},
+        "综艺": {"语言": ("闽南语",), "演员": ("周立波",)},
+        "纪录片": {"语言": ("闽南语",)},
+        "短剧": {"年代": ("2019", "2018", "2017", "2016", "2015", "2014", "2013",
+                          "2012", "2011", "2010", "2008", "2007", "2006", "2004",
+                          "2003", "2002", "2001", "2000")},
+    }
+
     def getName(self):
         return self.cfg.get("appName", "河豚")
 
@@ -179,6 +214,30 @@ class Spider(BaseSpider):
         return str(value or "")
 
     @staticmethod
+    def _unescape(text):
+        """还原接口里的 HTML 实体（&#039; &amp; 等），否则名字/封面地址会带乱码"""
+        if not text or "&" not in str(text):
+            return text
+        text = str(text)
+        text = re.sub(r"&#x([0-9a-fA-F]+);", lambda m: chr(int(m.group(1), 16)), text)
+        text = re.sub(r"&#(\d+);", lambda m: chr(int(m.group(1))), text)
+        for src, dst in (("&quot;", '"'), ("&apos;", "'"), ("&nbsp;", " "),
+                         ("&lt;", "<"), ("&gt;", ">"), ("&amp;", "&")):
+            text = text.replace(src, dst)
+        return text
+
+    @classmethod
+    def _clean(cls, value, default=""):
+        return cls._unescape(cls._text(value)) or default
+
+    @classmethod
+    def _clean_area(cls, value):
+        """个别条目的地区字段夹带 JSON 碎片，截掉引号/花括号后面的脏尾巴"""
+        text = cls._clean(value)
+        text = re.split(r'["{}&]', text, 1)[0]
+        return re.sub(r"\s+", " ", text).strip()
+
+    @staticmethod
     def _random(length):
         chars = "1234567890ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
         return "".join(random.choice(chars) for _ in range(max(0, length - 1))) + "="
@@ -290,20 +349,90 @@ class Spider(BaseSpider):
 
     def _parse_cover(self, raw):
         f = self._pb_parse(raw)
-        return {"path": self._text(self._first(f, 1)), "thumb": self._text(self._first(f, 2))}
+        return {"path": self._clean(self._first(f, 1)), "thumb": self._clean(self._first(f, 2))}
 
     def _parse_drama(self, raw):
         f = self._pb_parse(raw)
-        cover = self._parse_cover(self._first(f, 2, b"")) if self._first(f, 2, b"") else {}
+        cover_raw = self._first(f, 2, b"")
+        cover = self._parse_cover(cover_raw) if cover_raw else {}
         return {
-            "vod_id": str(self._first(f, 3, 0)), "vod_name": self._text(self._first(f, 5)),
-            "vod_pic": cover.get("thumb") or cover.get("path", ""), "vod_remarks": self._text(self._first(f, 13)),
-            "vod_year": str(self._first(f, 14, "")), "vod_area": self._text(self._first(f, 1))
+            "vod_id": str(self._first(f, 3, 0)), "vod_name": self._clean(self._first(f, 5)),
+            "vod_pic": cover.get("thumb") or cover.get("path", ""), "vod_remarks": self._clean(self._first(f, 13)),
+            "vod_year": str(self._first(f, 14, "")), "vod_area": self._clean_area(self._first(f, 1))
         }
 
     def _parse_drama_page(self, raw):
         page = self._pb_parse(self._api_data(raw))
         return [self._parse_drama(v) for v in page.get(1, [])]
+
+    @classmethod
+    def _pb_total(cls, fields):
+        """列表接口第 16 字段是当前筛选条件下的总条数"""
+        value = cls._first(fields, 16, 0)
+        if isinstance(value, bytes):
+            try:
+                value = cls._read_varint(value, 0)[0]
+            except Exception:
+                return 0
+        try:
+            return max(0, int(value))
+        except Exception:
+            return 0
+
+    @staticmethod
+    def _split_filter_values(raw):
+        if isinstance(raw, (list, tuple)):
+            values = [str(v).strip() for v in raw]
+        else:
+            values = [v.strip() for v in str(raw or "").split(",")]
+        result = []
+        for value in values:
+            if value and value not in result:
+                result.append(value)
+        return result
+
+    def _build_filters(self, items):
+        """把分类接口的 converUrl 转成 TVBox 的筛选结构"""
+        filters = {}
+        for item in items or []:
+            tid = str(item.get("id") or "").strip()
+            if not tid:
+                continue
+            name = str(item.get("name") or "").strip()
+            skip = self.FILTER_SKIP.get(name, ())
+            hide = self.FILTER_HIDE.get(name, {})
+            try:
+                data = json.loads(item.get("converUrl") or "{}")
+            except Exception:
+                data = {}
+            if not isinstance(data, dict):
+                data = {}
+            groups = []
+            for field, key, label in self.FILTER_FIELDS:
+                if key in skip:
+                    continue
+                hidden = hide.get(key, ())
+                values = [v for v in self._split_filter_values(data.get(field)) if v not in hidden]
+                if not values:
+                    continue
+                options = [] if key == "排序" else [{"n": "全部", "v": ""}]
+                options.extend({"n": value, "v": value} for value in values)
+                groups.append({"key": key, "name": label, "value": options})
+            if groups:
+                filters[tid] = groups
+        return filters
+
+    @staticmethod
+    def _extend_get(extend, keys, default=""):
+        """extend 里取值：兼容中文键和英文键，空值视为未选"""
+        for key in keys:
+            value = extend.get(key)
+            if value is None:
+                continue
+            value = str(value).strip()
+            if value and value != "全部":
+                return value
+        return default
 
     def _parse_video(self, raw):
         f = self._pb_parse(raw)
@@ -341,19 +470,22 @@ class Spider(BaseSpider):
         return lines
 
     def homeContent(self, filter):
+        classes, filters = [], {}
         try:
             obj = self._get_json("/api/v3/drama/getCategory?orderBy=type_id")
-            classes = []
-            for item in obj.get("data") or []:
+            data = obj.get("data") or []
+            for item in data:
                 if str(item.get("name", "")) == "公告":
                     continue
                 tid, name = str(item.get("id", "")), str(item.get("name", ""))
                 if not tid:
                     continue
                 classes.append({"type_id": tid, "type_name": name})
-            return {"class": classes}
-        except:
-            return {"class": []}
+            # 筛选项直接从同一份分类数据的 converUrl 生成，跟着源站走
+            filters = self._build_filters(data)
+        except Exception:
+            pass
+        return {"class": classes, "filters": filters}
 
     def homeVideoContent(self):
         try:
@@ -376,46 +508,42 @@ class Spider(BaseSpider):
             return {"list": []}
 
     def categoryContent(self, tid, pg, filter, extend):
+        ext = extend if isinstance(extend, dict) else {}
+        try:
+            page = max(1, int(pg or 1))
+        except Exception:
+            page = 1
         params = {
-            "pagesize": "21", 
-            "typeId1": str(tid), 
-            "page": str(pg),
-            "vodOrderBy": (extend or {}).get("排序", "最新"),
-            "vodArea": (extend or {}).get("地区", ""), 
-            "vodLang": (extend or {}).get("语言", ""),
-            "vodClass": (extend or {}).get("类型", ""), 
-            "vodYear": (extend or {}).get("年份", "")
+            "pagesize": str(self.PAGE_SIZE),
+            "typeId1": str(tid),
+            "page": str(page),
+            "vodOrderBy": self._extend_get(ext, ("排序", "sort", "order"), "最新"),
+            "vodArea": self._extend_get(ext, ("地区", "area")),
+            "vodLang": self._extend_get(ext, ("语言", "lang")),
+            "vodClass": self._extend_get(ext, ("剧情", "类型", "class")),
+            "vodYear": self._extend_get(ext, ("年代", "年份", "year")),
+            "vodActor": self._extend_get(ext, ("演员", "star", "actor")),
+            "vodDirector": self._extend_get(ext, ("导演", "director")),
         }
         try:
-            raw = self._post("/api/proto/v5/drama/category", self._secure_body(params))
-            f = self._pb_parse(self._api_data(raw))
-            dramas = []
-            for item in f.get(1, []):
+            data = self._pb_parse(self._api_data(
+                self._post("/api/proto/v5/drama/category", self._secure_body(params))))
+            dramas, seen = [], set()
+            for item in data.get(1, []) or []:
                 if not isinstance(item, bytes):
                     continue
-                df = self._pb_parse(item)
-                pic = ""
-                cover_raw = self._first(df, 2, b"")
-                if cover_raw:
-                    cf = self._pb_parse(cover_raw)
-                    for vals in cf.values():
-                        for v in vals:
-                            t = self._text(v)
-                            t = re.sub(r'^[^h]*', '', t)
-                            if t.startswith('http'):
-                                pic = t
-                                break
-                        if pic:
-                            break
-                dramas.append({
-                    "vod_id": str(self._first(df, 3, 0)),
-                    "vod_name": self._text(self._first(df, 5)),
-                    "vod_pic": pic,
-                    "vod_remarks": self._text(self._first(df, 13))
-                })
-            return {"list": dramas, "page": int(pg), "pagecount": 9999, "limit": 21, "total": 9999}
-        except:
-            return {"list": [], "page": int(pg or 1), "pagecount": 0, "limit": 21, "total": 0}
+                vod = self._parse_drama(item)
+                if not vod.get("vod_id") or vod["vod_id"] in seen:
+                    continue
+                seen.add(vod["vod_id"])
+                dramas.append(vod)
+            total = self._pb_total(data)
+            pagecount = (total + self.PAGE_SIZE - 1) // self.PAGE_SIZE if total else 9999
+            return {"list": dramas, "page": page, "pagecount": pagecount,
+                    "limit": self.PAGE_SIZE, "total": total or len(dramas)}
+        except Exception:
+            return {"list": [], "page": page, "pagecount": 0,
+                    "limit": self.PAGE_SIZE, "total": 0}
 
     def detailContent(self, ids):
         try:
@@ -442,11 +570,11 @@ class Spider(BaseSpider):
             play_url = "$$$".join(["#".join(line["urls"]) for line in lines])
             
             vod = {
-                "vod_id": str(ids[0]), "vod_name": self._text(self._first(f, 9)),
+                "vod_id": str(ids[0]), "vod_name": self._clean(self._first(f, 9)),
                 "vod_pic": cover.get("path") or cover.get("thumb", ""),
-                "vod_actor": self._text(self._first(f, 25)), "vod_director": self._text(self._first(f, 12)),
-                "vod_area": self._text(self._first(f, 1)), "vod_year": str(self._first(f, 18, "")),
-                "vod_remarks": self._text(self._first(f, 26)), "vod_content": self._text(self._first(f, 6)),
+                "vod_actor": self._clean(self._first(f, 25)), "vod_director": self._clean(self._first(f, 12)),
+                "vod_area": self._clean_area(self._first(f, 1)), "vod_year": str(self._first(f, 18, "")),
+                "vod_remarks": self._clean(self._first(f, 26)), "vod_content": self._clean(self._first(f, 6)),
                 "vod_play_from": play_from, "vod_play_url": play_url
             }
             return {"list": [vod]}
@@ -455,14 +583,29 @@ class Spider(BaseSpider):
 
     def searchContent(self, key, quick, pg="1"):
         try:
-            raw = self._post("/api/proto/v5/drama/search", self._secure_body({"searchKeys": key, "page": str(pg), "pagesize": "21"}))
-            results = self._parse_drama_page(raw)
-            # 只取第一个搜索结果，确保精准匹配
-            if results:
-                return {"list": [results[0]]}
-            return {"list": []}
-        except:
-            return {"list": []}
+            page = max(1, int(pg or 1))
+        except Exception:
+            page = 1
+        try:
+            data = self._pb_parse(self._api_data(
+                self._post("/api/proto/v5/drama/search",
+                           self._secure_body({"searchKeys": key, "page": str(page),
+                                              "pagesize": str(self.PAGE_SIZE)}))))
+            results, seen = [], set()
+            for item in data.get(1, []) or []:
+                if not isinstance(item, bytes):
+                    continue
+                vod = self._parse_drama(item)
+                if not vod.get("vod_id") or vod["vod_id"] in seen:
+                    continue
+                seen.add(vod["vod_id"])
+                results.append(vod)
+            total = self._pb_total(data)
+            pagecount = (total + self.PAGE_SIZE - 1) // self.PAGE_SIZE if total else (1 if results else 0)
+            return {"list": results, "page": page, "pagecount": pagecount,
+                    "limit": self.PAGE_SIZE, "total": total or len(results)}
+        except Exception:
+            return {"list": [], "page": page, "pagecount": 0, "limit": self.PAGE_SIZE, "total": 0}
 
     def playerContent(self, flag, id, vipFlags):
         try:
